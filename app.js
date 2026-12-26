@@ -38,7 +38,8 @@
     suggestionItems: [],
     recognition: null,
     listening: false,
-    wakeLock: null
+    wakeLock: null,
+    exited: false
   };
 
   const el = {
@@ -231,6 +232,7 @@
     el.destInput.value = item.full;
     state.selectedDest = { label: item.full || item.title, lat: item.lat, lng: item.lng };
     clearSuggestions();
+    el.destInput.blur();
     syncSearchButton();
     el.searchBtn.focus();
   }
@@ -287,10 +289,15 @@
         sub.textContent = item.subtitle;
         btn.appendChild(sub);
       }
-      btn.addEventListener('click', () => selectSuggestion(item));
+      btn.addEventListener('click', e => {
+        e.preventDefault();
+        e.stopPropagation();
+        selectSuggestion(item);
+      });
       btn.addEventListener('keydown', e => {
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
+          e.stopPropagation();
           selectSuggestion(item);
         }
       });
@@ -649,7 +656,7 @@
   }
 
   async function startRoute() {
-    const raw = el.destInput.value.trim();
+    const raw = normalizeQuery(el.destInput.value);
     if (!raw) { syncSearchButton(); return; }
     const reqId = ++state.routeReqId;
     stopNavigation();
@@ -799,6 +806,7 @@
   });
 
   function handleBackAction() {
+    if (state.exited) return true;
     if (el.exitConfirmOverlay && !el.exitConfirmOverlay.classList.contains('hidden')) {
       el.exitConfirmOverlay.classList.add('hidden');
       el.exitBtn?.focus();
@@ -880,6 +888,7 @@
   }
 
   async function cleanupAndExit() {
+    state.exited = true;
     state.routeReqId += 1;
     clearTimeout(state.searchTimer);
     if (state.abortCtrl) {
@@ -911,10 +920,12 @@
     }
     state.navigating = false;
     state.rerouting = false;
-    try { window.close(); } catch (_) {}
+    const appRoot = document.querySelector('.app');
+    if (appRoot) appRoot.classList.add('hidden');
     el.exitConfirmOverlay?.classList.add('hidden');
     el.standbyOverlay?.classList.remove('hidden');
     el.reopenBtn?.focus();
+    try { window.close(); } catch (_) {}
   }
 
   if (el.exitBtn) {

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'smartnav-shell-v24';
+const CACHE_NAME = 'smartnav-shell-v25';
 const ASSETS = [
   './',
   './index.html',

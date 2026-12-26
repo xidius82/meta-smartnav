@@ -416,6 +416,7 @@ input::placeholder {
 
 .overlay.standby {
   background: #000000;
+  z-index: 2000;
 }
 
 .overlay-card {
