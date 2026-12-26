@@ -937,13 +937,6 @@
         await Promise.all(keys.map(k => caches.delete(k)));
       } catch (_) {}
     }
-    if ('serviceWorker' in navigator) {
-      try {
-        const regs = await navigator.serviceWorker.getRegistrations();
-        await Promise.all(regs.map(r => r.unregister()));
-      } catch (_) {}
-    }
-    try { window.close(); } catch (_) {}
   }
 
   if (el.exitBtn) {
