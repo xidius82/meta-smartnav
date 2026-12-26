@@ -76,8 +76,13 @@
   function showView(name) {
     el.viewSearch.classList.toggle('active', name === 'search');
     el.viewRoute.classList.toggle('active', name === 'route');
-    if (name === 'route' && state.map) {
-      setTimeout(() => state.map.resize(), 120);
+    if (name === 'route') {
+      try {
+        if (!history.state || history.state.smartnav !== 'route') {
+          history.pushState({ smartnav: 'route' }, '');
+        }
+      } catch (_) {}
+      if (state.map) setTimeout(() => state.map.resize(), 120);
     }
   }
 
@@ -319,7 +324,22 @@
     });
   }
 
-  async function fetchSuggestions(query) {
+  function normalizeQuery(q) {
+    return String(q || '')
+      .replace(/[,.!?;:«»"'`’]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  function hasAllTokensMatch(text, query) {
+    const normText = normalizeQuery(text).toLowerCase();
+    const tokens = normalizeQuery(query).toLowerCase().split(' ').filter(t => t.length >= 2);
+    if (!tokens.length) return false;
+    return tokens.every(t => normText.includes(t));
+  }
+
+  async function fetchSuggestions(rawQuery) {
+    const query = normalizeQuery(rawQuery);
     if (query.length < 3) { clearSuggestions(); return; }
     if (state.abortCtrl) state.abortCtrl.abort();
     state.abortCtrl = new AbortController();
@@ -331,7 +351,7 @@
       for (const run of providers) {
         try {
           const items = await run();
-          if (el.destInput.value.trim().length < 3) { clearSuggestions(); return; }
+          if (normalizeQuery(el.destInput.value).length < 3) { clearSuggestions(); return; }
           if (items.length) { renderSuggestions(items); return; }
         } catch (err) {
           if (err && err.name === 'AbortError') return;
@@ -341,17 +361,16 @@
       return;
     }
 
-    const qLower = query.toLowerCase();
     let photonItems = [];
     try {
       photonItems = await fetchPhoton(query, signal);
-      if (el.destInput.value.trim().length < 3) { clearSuggestions(); return; }
+      if (normalizeQuery(el.destInput.value).length < 3) { clearSuggestions(); return; }
     } catch (err) {
       if (err && err.name === 'AbortError') return;
     }
 
     const hasStrongMatch = photonItems.some(item =>
-      (item.title || '').toLowerCase().includes(qLower)
+      hasAllTokensMatch((item.title || '') + ' ' + (item.subtitle || ''), query)
     );
     if (photonItems.length && hasStrongMatch) {
       renderSuggestions(photonItems);
@@ -361,7 +380,7 @@
     let nomItems = [];
     try {
       nomItems = await fetchNominatim(query, signal, true);
-      if (el.destInput.value.trim().length < 3) { clearSuggestions(); return; }
+      if (normalizeQuery(el.destInput.value).length < 3) { clearSuggestions(); return; }
     } catch (err) {
       if (err && err.name === 'AbortError') return;
     }
@@ -779,20 +798,32 @@
     }
   });
 
-  document.addEventListener('keydown', e => {
-    if (e.key !== 'Escape') return;
+  function handleBackAction() {
     if (el.exitConfirmOverlay && !el.exitConfirmOverlay.classList.contains('hidden')) {
-      e.preventDefault();
       el.exitConfirmOverlay.classList.add('hidden');
       el.exitBtn?.focus();
-    } else if (!el.suggestionsBox.classList.contains('hidden')) {
-      e.preventDefault();
+      return true;
+    }
+    if (!el.suggestionsBox.classList.contains('hidden')) {
       clearSuggestions();
       el.destInput.focus();
-    } else if (el.viewRoute.classList.contains('active')) {
-      e.preventDefault();
-      el.newSearchBtn.click();
+      return true;
     }
+    if (el.viewRoute.classList.contains('active')) {
+      el.newSearchBtn.click();
+      return true;
+    }
+    return false;
+  }
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' || e.key === 'BrowserBack' || e.key === 'GoBack') {
+      if (handleBackAction()) e.preventDefault();
+    }
+  });
+
+  window.addEventListener('popstate', () => {
+    handleBackAction();
   });
 
   function clearDestination() {
@@ -825,7 +856,7 @@
       state.listening = true;
       el.voiceDestBtn.classList.add('listening');
       rec.onresult = event => {
-        const transcript = event.results?.[0]?.[0]?.transcript?.trim() || '';
+        const transcript = normalizeQuery(event.results?.[0]?.[0]?.transcript || '');
         if (transcript) {
           el.destInput.value = transcript;
           handleDestInput();
@@ -888,6 +919,9 @@
 
   if (el.exitBtn) {
     el.exitBtn.addEventListener('click', () => {
+      try {
+        history.pushState({ smartnav: 'exit' }, '');
+      } catch (_) {}
       el.exitConfirmOverlay?.classList.remove('hidden');
       el.cancelExitBtn?.focus();
     });
