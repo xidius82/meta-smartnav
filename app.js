@@ -920,6 +920,13 @@
     }
     state.navigating = false;
     state.rerouting = false;
+
+    const appRoot = document.querySelector('.app');
+    if (appRoot) appRoot.classList.add('hidden');
+    el.exitConfirmOverlay?.classList.add('hidden');
+    el.standbyOverlay?.classList.remove('hidden');
+    el.reopenBtn?.focus();
+
     try { sessionStorage.clear(); } catch (_) {}
     if ('caches' in window) {
       try {
@@ -933,11 +940,6 @@
         await Promise.all(regs.map(r => r.unregister()));
       } catch (_) {}
     }
-    const appRoot = document.querySelector('.app');
-    if (appRoot) appRoot.classList.add('hidden');
-    el.exitConfirmOverlay?.classList.add('hidden');
-    el.standbyOverlay?.classList.remove('hidden');
-    el.reopenBtn?.focus();
     try { window.close(); } catch (_) {}
   }
 
