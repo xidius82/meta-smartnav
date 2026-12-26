@@ -920,6 +920,19 @@
     }
     state.navigating = false;
     state.rerouting = false;
+    try { sessionStorage.clear(); } catch (_) {}
+    if ('caches' in window) {
+      try {
+        const keys = await caches.keys();
+        await Promise.all(keys.map(k => caches.delete(k)));
+      } catch (_) {}
+    }
+    if ('serviceWorker' in navigator) {
+      try {
+        const regs = await navigator.serviceWorker.getRegistrations();
+        await Promise.all(regs.map(r => r.unregister()));
+      } catch (_) {}
+    }
     const appRoot = document.querySelector('.app');
     if (appRoot) appRoot.classList.add('hidden');
     el.exitConfirmOverlay?.classList.add('hidden');
