@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#000000">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline' https://unpkg.com; script-src 'self' https://unpkg.com; worker-src 'self' blob:; img-src 'self' data: blob: https://tiles.openfreemap.org; font-src 'self' data: https://tiles.openfreemap.org; connect-src 'self' https://photon.komoot.io https://nominatim.openstreetmap.org https://router.project-osrm.org https://tiles.openfreemap.org; base-uri 'self'; form-action 'self' https://www.google.com">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="./icon.svg">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+  <link rel="apple-touch-icon" sizes="192x192" href="./icon-192.png">
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+  <link rel="stylesheet" href="./styles.css">
+  <title>SmartNav</title>
+</head>
+<body>
+  <div class="app">
+    <main class="views">
+      <!-- VISTA 1: RICERCA IMMEDIATA -->
+      <section id="view-search" class="view active" aria-label="Cerca destinazione">
+        <div class="gps-bar">
+          <span id="gpsDot" class="gps-dot searching" aria-hidden="true"></span>
+          <span id="gpsText" class="gps-text">Rilevamento posizione…</span>
+          <button id="retryGpsBtn" class="btn-mini hidden" type="button">Riprova</button>
+          <button id="exitBtn" class="btn-exit" type="button" aria-label="Esci da SmartNav">Esci</button>
+        </div>
+
+        <form id="searchForm" class="search-card">
+          <label class="label" for="destInput">DOVE VUOI ANDARE?</label>
+          <div class="input-row">
+            <input
+              id="destInput"
+              type="text"
+              placeholder="Scrivi una destinazione…"
+              autocomplete="off"
+              enterkeyhint="go">
+            <button id="clearDestBtn" class="icon-btn hidden" type="button" aria-label="Cancella destinazione">×</button>
+            <button id="voiceDestBtn" class="icon-btn" type="button" aria-label="Detta destinazione con la voce">🎤</button>
+          </div>
+          <div id="suggestionsBox" class="suggestions hidden" role="listbox" aria-label="Suggerimenti destinazione"></div>
+          <button id="searchBtn" class="btn primary big-btn" type="submit" disabled>Cerca</button>
+        </form>
+      </section>
+
+      <!-- VISTA 2: NAVIGAZIONE LIVE 3D -->
+      <section id="view-route" class="view" aria-label="Navigazione live 3D">
+        <div class="turn-banner" aria-live="polite">
+          <div id="turnArrow" class="turn-arrow">↑</div>
+          <div class="turn-info">
+            <div id="turnDist" class="turn-dist">—</div>
+            <div id="turnText" class="turn-text">Calcolo percorso…</div>
+          </div>
+          <div class="turn-eta">
+            <div id="etaTime" class="eta-big">—</div>
+            <div id="etaDist" class="eta-sub">—</div>
+          </div>
+        </div>
+
+        <div class="map-box">
+          <div id="mapCanvas" class="map-canvas" tabindex="-1" aria-label="Mappa 3D percorso"></div>
+          <div class="zoom-controls" aria-label="Zoom mappa">
+            <button id="zoomInBtn" class="zoom-btn" type="button" aria-label="Aumenta zoom">+</button>
+            <button id="zoomOutBtn" class="zoom-btn" type="button" aria-label="Riduci zoom">−</button>
+          </div>
+        </div>
+
+        <nav class="route-bar" aria-label="Azioni navigazione">
+          <button id="newSearchBtn" class="btn secondary big-btn" type="button">← Cerca</button>
+          <button id="navToggleBtn" class="btn go big-btn" type="button" disabled>Avvia</button>
+          <button id="openMapsBtn" class="btn secondary big-btn" type="button">Maps</button>
+        </nav>
+      </section>
+    </main>
+  </div>
+
+  <!-- Overlay conferma uscita (anti-pinch accidentale) -->
+  <div id="exitConfirmOverlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="exitConfirmTitle">
+    <div class="overlay-card">
+      <p id="exitConfirmTitle" class="overlay-title">Uscire da SmartNav?</p>
+      <div class="overlay-actions">
+        <button id="cancelExitBtn" class="btn secondary big-btn" type="button">Annulla</button>
+        <button id="confirmExitBtn" class="btn danger big-btn" type="button">Conferma uscita</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Schermata standby dopo cleanup -->
+  <div id="standbyOverlay" class="overlay standby hidden" role="status" aria-live="polite">
+    <div class="overlay-card">
+      <p class="overlay-title">SmartNav in pausa — chiudi con gesto Home</p>
+      <button id="reopenBtn" class="btn primary big-btn" type="button">Riapri</button>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js" defer></script>
+  <script src="./app.js" defer></script>
+</body>
+</html>
