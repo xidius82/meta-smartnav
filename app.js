@@ -925,7 +925,10 @@
     if (appRoot) appRoot.classList.add('hidden');
     el.exitConfirmOverlay?.classList.add('hidden');
     el.standbyOverlay?.classList.remove('hidden');
-    el.reopenBtn?.focus();
+    state.exitedAt = Date.now();
+    setTimeout(() => {
+      if (state.exited) el.reopenBtn?.focus();
+    }, 600);
 
     try { sessionStorage.clear(); } catch (_) {}
     if ('caches' in window) {
@@ -963,6 +966,7 @@
   }
   if (el.reopenBtn) {
     el.reopenBtn.addEventListener('click', () => {
+      if (state.exitedAt && Date.now() - state.exitedAt < 800) return;
       window.location.reload();
     });
   }
